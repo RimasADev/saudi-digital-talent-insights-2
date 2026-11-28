@@ -18,7 +18,9 @@ EDU_LABELS = dict(zip(EDU_ORDER, ["Secondary", "Diploma", "Bachelor", "Master", 
 st.markdown("""
 <style>
 .block-container {padding-top: 3.5rem; max-width: 1200px;}
-[data-testid="stSidebar"] {background: #100c19; border-right: 1px solid #241b36;}
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"] {display: none;}
+[data-testid="stButtonGroup"] button {background: #15111f; border: 1px solid #2a2040; color: #c9bfdc; padding: .4rem 1.1rem;}
+[data-testid="stButtonGroup"] button[kind$="Active"] {background: linear-gradient(90deg,#7c3aed,#a855f7); border-color: #a855f7; color: #fff;}
 .hero {
   padding: 2.2rem 2.4rem; border-radius: 22px; margin-bottom: 1.6rem;
   background: radial-gradient(900px 300px at 90% -20%, rgba(168,85,247,.45), transparent 60%),
@@ -91,26 +93,30 @@ def kpi_card(label, value, delta, good):
             f'<div class="value">{value}</div><span class="delta {cls}">{delta}</span></div>')
 
 
-# ---------- Sidebar ----------
-st.sidebar.markdown("### Filters")
-nationality = st.sidebar.selectbox("Nationality", ["Saudi", "Non Saudi", "Total"])
-sexes = st.sidebar.multiselect("Sex", ["Male", "Female", "Total"], default=["Male", "Female", "Total"])
-st.sidebar.caption("Source: GASTAT – Labour Market Statistics, 2021–2026")
-if not sexes:
-    st.warning("Please select at least one option under **Sex** in the sidebar.")
-    st.stop()
-
 # ---------- Hero ----------
-st.markdown(f"""
+st.markdown("""
 <div class="hero">
   <div class="eyebrow">Saudi Labour Market · Official GASTAT data</div>
   <h1>Saudi Jobs Dashboard</h1>
   <p>Who is working, who is looking for work, and what each degree pays. Quarterly data from 2021 to 2026
-  in one interactive view. Showing: <b>{nationality}</b>.</p>
+  in one interactive view. </p>
   <div class="chips"><span class="chip">Unemployment</span><span class="chip">Participation</span>
   <span class="chip">Fields of study</span><span class="chip">Wages</span></div>
 </div>
 """, unsafe_allow_html=True)
+
+# ---------- Filters (buttons on the page) ----------
+f1, f2, _ = st.columns([1.3, 1.3, 1])
+with f1:
+    nationality = st.segmented_control("Nationality", ["Saudi", "Non Saudi", "Total"], default="Saudi", key="nat")
+with f2:
+    sexes = st.segmented_control("Sex", ["Male", "Female", "Total"], selection_mode="multi",
+                                 default=["Male", "Female", "Total"], key="sex")
+nationality = nationality or "Saudi"
+if not sexes:
+    st.warning("Please select at least one option under **Sex**.")
+    st.stop()
+st.caption(f"Showing **{nationality}** · Source: GASTAT – Labour Market Statistics, 2021–2026")
 
 # ---------- KPIs ----------
 unemp_q = get_table("quarterly unemployment rate", Nationality=nationality, Sex="Total").sort_values("Category")
@@ -247,7 +253,7 @@ with tab4:
     d = df[(df["Table_Title"] == title) & (df["Nationality"] == nationality) & df["Sex"].isin(sexes)]
     if d.empty:
         available = ", ".join(df.loc[df["Table_Title"] == title, "Nationality"].unique())
-        st.info(f"This table is only available for: {available}. Change the nationality in the sidebar.")
+        st.info(f"This table is only available for: {available}. Change the nationality filter at the top.")
     else:
         if d["Quarter"].isna().all():
             yrs = sorted(d["File_Year"].unique())
